@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz JSON Creator — Kahoot! In A Nutshell</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: #f2f2f2;
+    color: #333;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: #46178f;
+    color: #ffffff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .brand {
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .top-btn {
+    background: #ffffff;
+    color: #46178f;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    cursor: pointer;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+  }
+
+  .top-btn:hover {
+    background: #ede6f7;
+  }
+
+  .top-btn.green {
+    background: #26890c;
+    color: #ffffff;
+  }
+
+  .top-btn.green:hover {
+    background: #2fa310;
+  }
+
+  main {
+    flex: 1;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 18px 48px 18px;
+  }
+
+  .panel {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+    border-top: 6px solid #46178f;
+  }
+
+  .panel-title {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #46178f;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 740px) {
+    .meta-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #555;
+    letter-spacing: 0.4px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  textarea,
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #dcdcdc;
+    border-radius: 8px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #222;
+    background: #fafafa;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    border-color: #46178f;
+    background: #ffffff;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 64px;
+  }
+
+  .question-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    margin-bottom: 18px;
+    border-left: 8px solid #864cbf;
+  }
+
+  .q-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .q-badge {
+    background: #ede6f7;
+    color: #46178f;
+    font-weight: 900;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+  }
+
+  .q-card-tools {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mini-btn {
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    cursor: pointer;
+    background: #eee;
+    color: #333;
+  }
+
+  .mini-btn:hover {
+    background: #e0e0e0;
+  }
+
+  .mini-btn.chaos {
+    background: #ede6f7;
+    color: #46178f;
+  }
+
+  .mini-btn.chaos:hover {
+    background: #dfd1f5;
+  }
+
+  .mini-btn.danger {
+    background: #fde8ec;
+    color: #e21b3c;
+  }
+
+  .mini-btn.danger:hover {
+    background: #fbd0d8;
+  }
+
+  .q-top-fields {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 680px) {
+    .q-top-fields {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 780px) {
+    .options-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .option-box {
+    border-radius: 10px;
+    padding: 12px;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .opt-red { background-color: #e21b3c; }
+  .opt-blue { background-color: #1368ce; }
+  .opt-yellow { background-color: #d89e00; }
+  .opt-green { background-color: #26890c; }
+
+  .option-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+  }
+
+  .correct-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.22);
+    padding: 4px 10px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 0.82rem;
+  }
+
+  .correct-toggle input {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  .option-box input[type="text"] {
+    border: none;
+    background: rgba(255,255,255,0.95);
+    color: #111;
+  }
+
+  .option-box input[type="text"].reason-input {
+    font-size: 0.85rem;
+    padding: 7px 10px;
+    background: rgba(255,255,255,0.85);
+  }
+
+  .add-bar {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+
+  .big-btn {
+    border: none;
+    padding: 14px 24px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+  }
+
+  .big-btn.purple {
+    background: #46178f;
+    color: #ffffff;
+  }
+
+  .big-btn.purple:hover {
+    background: #5820b0;
+  }
+
+  .big-btn.chaos-big {
+    background: #864cbf;
+    color: #ffffff;
+  }
+
+  .big-btn.chaos-big:hover {
+    background: #965cd0;
+  }
+
+  .big-btn.green {
+    background: #26890c;
+    color: #ffffff;
+  }
+
+  .big-btn.green:hover {
+    background: #2fa310;
+  }
+
+  .preview-box {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    padding: 16px;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem;
+    max-height: 320px;
+    overflow: auto;
+    white-space: pre;
+    margin-top: 12px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #1f1f1f;
+    color: #ffffff;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 999;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Quiz JSON Creator</div>
+  <div class="header-actions">
+    <label class="top-btn" style="cursor:pointer;">
+      Import Existing .json
+      <input type="file" id="import-input" accept=".json" style="display:none;" onchange="importJson(event)">
+    </label>
+    <button class="top-btn" onclick="copyJson()">Copy JSON</button>
+    <button class="top-btn green" onclick="downloadJson()">Download .json</button>
+  </div>
+</header>
+
+<main>
+  <!-- Quiz Metadata -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>1. Quiz Details</span>
+      <span style="font-size:0.85rem; color:#666; font-weight:700;" id="total-counter">1 Question</span>
+    </div>
+
+    <div class="meta-grid">
+      <div class="field-group">
+        <label>Quiz Title</label>
+        <input type="text" id="quiz-title" value="My Cursed Quiz" oninput="syncPreview()">
+      </div>
+      <div class="field-group">
+        <label>Difficulty Badge</label>
+        <input type="text" id="quiz-diff" value="Impossible" oninput="syncPreview()">
+      </div>
+      <div class="field-group">
+        <label>Timer (Seconds)</label>
+        <input type="number" id="quiz-timer" value="20" min="5" max="120" oninput="syncPreview()">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Description (Shown on Selection Screen)</label>
+      <input type="text" id="quiz-desc" value="Questions that literally cannot be answered with human logic." oninput="syncPreview()">
+    </div>
+  </div>
+
+  <!-- Questions Container -->
+  <div id="questions-list"></div>
+
+  <div class="add-bar">
+    <button class="big-btn purple" onclick="addQuestion(false)">+ Add Blank Question</button>
+    <button class="big-btn chaos-big" onclick="addQuestion(true)">+ Generate Random Absurd Question</button>
+    <button class="big-btn green" onclick="downloadJson()">Download Ready-to-Upload .json</button>
+  </div>
+
+  <!-- Live JSON Output -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>2. Live JSON Output (Drop into <code>quizzes/</code> on GitHub)</span>
+      <div style="display:flex; gap:8px;">
+        <button class="mini-btn" onclick="copyJson()">Copy to Clipboard</button>
+        <button class="mini-btn" style="background:#fde8ec; color:#e21b3c;" onclick="resetAll()">Clear All</button>
+      </div>
+    </div>
+    <div class="preview-box" id="json-preview"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+  const shapeStyles = [
+    { name: "Triangle (Red)", cls: "opt-red" },
+    { name: "Diamond (Blue)", cls: "opt-blue" },
+    { name: "Circle (Yellow)", cls: "opt-yellow" },
+    { name: "Square (Green)", cls: "opt-green" }
+  ];
+
+  const absurdBank = [
+    {
+      topic: "Chronological Nonsense",
+      question: "When did Jesus take his 96024th breath?",
+      hint: "Count the clouds in a Tuesday or guess the flavor of ancient math.",
+      options: [
+        { text: "1.8.02.8.6.872.92 AD", correct: false, reason: "Incorrect. That's the serial number of a toaster in Gdańsk." },
+        { text: "1977 + 冰淇淋", correct: true, reason: "Correct! Adding ice cream to 1977 yields the exact timestamp." },
+        { text: "4.01002983710 BC", correct: false, reason: "Incorrect. Air hadn't been invented yet." },
+        { text: "10^Bruh AD", correct: false, reason: "Incorrect. Exponents of bewilderment were banned in the Bronze Age." }
+      ]
+    },
+    {
+      topic: "Cursed Algebra",
+      question: "Solve for X if X = the weight of a lowercase 'g' in Comic Sans on a rainy Thursday.",
+      hint: "Multiply both sides by the smell of wet chalk.",
+      options: [
+        { text: "1998 Honda Civic (Automatic)", correct: true, reason: "Correct! Typography density scales directly with late-90s compact sedans." },
+        { text: "7.0004 lukewarm grapes", correct: false, reason: "Incorrect. Only cold grapes carry algebraic mass." },
+        { text: "Check slide 4 of the syllabus", correct: false, reason: "Incorrect. Slide 4 was deleted in 2016." },
+        { text: "Undefined (divided by vibes)", correct: false, reason: "Incorrect. Vibes are strictly non-zero on Thursdays." }
+      ]
+    },
+    {
+      topic: "Microwave Physics",
+      question: "What happens if you microwave a stapler at 414% power while playing Windows XP startup audio?",
+      hint: "Consult the warranty manual taped to a pigeon.",
+      options: [
+        { text: "Your Wi-Fi password resets to 'Bingus'", correct: false, reason: "Incorrect. That only happens at 415% power." },
+        { text: "A capybara spawns in Ohio holding 14 spoons", correct: true, reason: "Correct! Electromagnetic waves resonate directly with capybara spawn mechanics." },
+        { text: "Error 0x80070005: Stapler not found", correct: false, reason: "Incorrect. The stapler is clearly visible." },
+        { text: "Nothing, microwaves are a hologram", correct: false, reason: "Incorrect. How else would you heat up pizza rolls?" }
+      ]
+    },
+    {
+      topic: "Quantum Cooking",
+      question: "How many tablespoons of nostalgia does it take to boil a square of butter in low Earth orbit?",
+      hint: "Convert atmospheres into metric sadness.",
+      options: [
+        { text: "√(-π) gigawatts", correct: true, reason: "Correct! Imaginary wattage is required for orbital dairy." },
+        { text: "Purple because aliens don't wear hats", correct: false, reason: "Incorrect. Some aliens wear visors." },
+        { text: "Ask Kevin in the back row", correct: false, reason: "Incorrect. Kevin is asleep." },
+        { text: "64 kilobytes of dial-up noise", correct: false, reason: "Incorrect. Modems only boil margarine." }
+      ]
+    }
+  ];
+
+  let questions = [];
+
+  function saveToLocalStorage() {
+    try {
+      const payload = {
+        title: document.getElementById("quiz-title").value,
+        difficulty: document.getElementById("quiz-diff").value,
+        timerSeconds: Number(document.getElementById("quiz-timer").value) || 20,
+        description: document.getElementById("quiz-desc").value,
+        questions
+      };
+      localStorage.setItem("kahoot_json_creator_draft", JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem("kahoot_json_creator_draft");
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.questions) || data.questions.length === 0) return false;
+      document.getElementById("quiz-title").value = data.title || "My Cursed Quiz";
+      document.getElementById("quiz-diff").value = data.difficulty || "Impossible";
+      document.getElementById("quiz-timer").value = data.timerSeconds || 20;
+      document.getElementById("quiz-desc").value = data.description || "";
+      questions = data.questions;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function addQuestion(useAbsurd = false) {
+    if (useAbsurd) {
+      const pick = JSON.parse(JSON.stringify(absurdBank[Math.floor(Math.random() * absurdBank.length)]));
+      questions.push(pick);
+    } else {
+      questions.push({
+        topic: "Cursed Trivia",
+        question: "",
+        hint: "",
+        options: [
+          { text: "", correct: true, reason: "Correct!" },
+          { text: "", correct: false, reason: "Incorrect." },
+          { text: "", correct: false, reason: "Incorrect." },
+          { text: "", correct: false, reason: "Incorrect." }
+        ]
+      });
+    }
+    renderQuestions();
+    syncPreview();
+  }
+
+  function duplicateQuestion(idx) {
+    const copy = JSON.parse(JSON.stringify(questions[idx]));
+    questions.splice(idx + 1, 0, copy);
+    renderQuestions();
+    syncPreview();
+  }
+
+  function removeQuestion(idx) {
+    if (questions.length <= 1) {
+      showToast("You need at least 1 question!");
+      return;
+    }
+    questions.splice(idx, 1);
+    renderQuestions();
+    syncPreview();
+  }
+
+  function randomizeQuestion(idx) {
+    const pick = JSON.parse(JSON.stringify(absurdBank[Math.floor(Math.random() * absurdBank.length)]));
+    questions[idx] = pick;
+    renderQuestions();
+    syncPreview();
+  }
+
+  function setCorrectOption(qIdx, optIdx) {
+    questions[qIdx].options.forEach((o, i) => {
+      o.correct = i === optIdx;
+      if (o.correct && (o.reason === "Incorrect." || !o.reason)) {
+        o.reason = "Correct!";
+      } else if (!o.correct && (o.reason === "Correct!" || !o.reason)) {
+        o.reason = "Incorrect.";
+      }
+    });
+    renderQuestions();
+    syncPreview();
+  }
+
+  function updateField(qIdx, field, value) {
+    questions[qIdx][field] = value;
+    syncPreview();
+  }
+
+  function updateOptionField(qIdx, optIdx, field, value) {
+    questions[qIdx].options[optIdx][field] = value;
+    syncPreview();
+  }
+
+  function renderQuestions() {
+    const container = document.getElementById("questions-list");
+    container.innerHTML = "";
+    document.getElementById("total-counter").textContent =
+      `${questions.length} Question${questions.length === 1 ? "" : "s"}`;
+
+    questions.forEach((q, qIdx) => {
+      const card = document.createElement("div");
+      card.className = "question-card";
+
+      const optionsHtml = q.options.map((opt, optIdx) => {
+        const st = shapeStyles[optIdx % shapeStyles.length];
+        return `
+          <div class="option-box ${st.cls}">
+            <div class="option-top-row">
+              <span>${st.name}</span>
+              <label class="correct-toggle">
+                <input type="radio" name="correct-${qIdx}" ${opt.correct ? "checked" : ""} onchange="setCorrectOption(${qIdx}, ${optIdx})">
+                <span>Correct</span>
+              </label>
+            </div>
+            <input type="text" placeholder="Answer text..." value="${escapeAttr(opt.text)}"
+              oninput="updateOptionField(${qIdx}, ${optIdx}, 'text', this.value)">
+            <input type="text" class="reason-input" placeholder="Explanation shown after clicking..." value="${escapeAttr(opt.reason)}"
+              oninput="updateOptionField(${qIdx}, ${optIdx}, 'reason', this.value)">
+          </div>
+        `;
+      }).join("");
+
+      card.innerHTML = `
+        <div class="q-card-header">
+          <span class="q-badge">Question ${qIdx + 1}</span>
+          <div class="q-card-tools">
+            <button class="mini-btn chaos" onclick="randomizeQuestion(${qIdx})">Fill Random Nonsense</button>
+            <button class="mini-btn" onclick="duplicateQuestion(${qIdx})">Duplicate</button>
+            <button class="mini-btn danger" onclick="removeQuestion(${qIdx})">Delete</button>
+          </div>
+        </div>
+
+        <div class="q-top-fields">
+          <div class="field-group">
+            <label>Topic Tag</label>
+            <input type="text" placeholder="e.g. Cursed Math" value="${escapeAttr(q.topic)}"
+              oninput="updateField(${qIdx}, 'topic', this.value)">
+          </div>
+          <div class="field-group">
+            <label>Useless Hint (Optional)</label>
+            <input type="text" placeholder="e.g. Count the clouds in a Tuesday..." value="${escapeAttr(q.hint)}"
+              oninput="updateField(${qIdx}, 'hint', this.value)">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Question Prompt</label>
+          <input type="text" placeholder="Type your unanswerable question here..." value="${escapeAttr(q.question)}"
+            oninput="updateField(${qIdx}, 'question', this.value)">
+        </div>
+
+        <div class="options-grid">
+          ${optionsHtml}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function buildQuizObject() {
+    return {
+      title: document.getElementById("quiz-title").value.trim() || "Untitled Quiz",
+      description: document.getElementById("quiz-desc").value.trim(),
+      difficulty: document.getElementById("quiz-diff").value.trim() || "Custom",
+      timerSeconds: Number(document.getElementById("quiz-timer").value) || 20,
+      questions: questions.map((q) => ({
+        topic: q.topic.trim() || "General",
+        question: q.question.trim() || "Untitled Question?",
+        hint: q.hint.trim(),
+        options: q.options.map((o) => ({
+          text: o.text.trim() || "Option",
+          correct: Boolean(o.correct),
+          reason: o.reason.trim() || (o.correct ? "Correct!" : "Incorrect.")
+        }))
+      }))
+    };
+  }
+
+  function syncPreview() {
+    const obj = buildQuizObject();
+    document.getElementById("json-preview").textContent = JSON.stringify(obj, null, 2);
+    saveToLocalStorage();
+  }
+
+  function copyJson() {
+    const text = JSON.stringify(buildQuizObject(), null, 2);
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("JSON copied to clipboard!");
+    });
+  }
+
+  function downloadJson() {
+    const obj = buildQuizObject();
+    const slug = obj.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "custom-quiz";
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${slug}.json!`);
+  }
+
+  function importJson(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!Array.isArray(data.questions) || data.questions.length === 0) {
+          showToast("Invalid JSON: missing questions array!");
+          return;
+        }
+        document.getElementById("quiz-title").value = data.title || file.name.replace(".json", "");
+        document.getElementById("quiz-diff").value = data.difficulty || "Custom";
+        document.getElementById("quiz-timer").value = data.timerSeconds || 20;
+        document.getElementById("quiz-desc").value = data.description || "";
+        questions = data.questions.map((q) => ({
+          topic: q.topic || "General",
+          question: q.question || "",
+          hint: q.hint || "",
+          options: (q.options || []).slice(0, 4).map((o) => ({
+            text: o.text || "",
+            correct: Boolean(o.correct),
+            reason: o.reason || ""
+          }))
+        }));
+        renderQuestions();
+        syncPreview();
+        showToast("Imported " + file.name);
+      } catch (err) {
+        showToast("Error parsing JSON: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  function resetAll() {
+    localStorage.removeItem("kahoot_json_creator_draft");
+    document.getElementById("quiz-title").value = "My Cursed Quiz";
+    document.getElementById("quiz-diff").value = "Impossible";
+    document.getElementById("quiz-timer").value = 20;
+    document.getElementById("quiz-desc").value = "Questions that literally cannot be answered with human logic.";
+    questions = [];
+    addQuestion(true);
+    showToast("Reset to a fresh quiz!");
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  function escapeAttr(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  if (!loadFromLocalStorage()) {
+    addQuestion(true);
+  } else {
+    renderQuestions();
+    syncPreview();
+  }
+</script>
+</body>
+</html>
